@@ -7,6 +7,7 @@ const loginForm = $("#login"), panel = $("#panel"), signOut = $("#signOut");
 const form = $("#pform"), list = $("#list"), listNote = $("#listNote");
 const formStatus = $("#formStatus"), loginStatus = $("#loginStatus");
 let products = [], editing = null, picked = null;
+const selected = new Set();   // ids ticked for bulk delete
 /* "" -> null (ask for price); "12,50" or "QAR 12.5" -> 12.5; anything else -> NaN */
 const toPrice = text => {
   const t = String(text).replace(/qar/i, "").trim().replace(",", ".");
@@ -37,33 +38,102 @@ loginForm.addEventListener("submit", async e => {
 });
 signOut.addEventListener("click", () => {
   sb("/auth/v1/logout", { method: "POST", token: getToken() }).catch(() => {});   // revoke the session server-side too
-  setToken(null); resetForm(); show(false); });
+  setToken(null); resetForm(); selected.clear(); show(false); });
 
 /* ----- list ----- */
 async function refresh(){
   try { products = await listProducts() || []; } catch(e){ listNote.textContent = e.message; return; }
   $("#cats").innerHTML = [...new Set(products.map(p => p.category))].map(c => `<option value="${esc(c)}">`).join("");
-  listNote.textContent = products.length ? "" : "No products yet. Add the first one with the form.";
+  const ids = new Set(products.map(p => p.id));
+  for (const id of selected) if (!ids.has(id)) selected.delete(id);   // forget rows that are gone
   list.innerHTML = products.map(p => `<li class="adm-row" data-id="${esc(p.id)}">
+    <input class="adm-check" type="checkbox" aria-label="Select ${esc(p.name)}"${selected.has(p.id) ? " checked" : ""}>
     <span class="adm-thumb">${p.image_path ? `<img src="${esc(photoUrl(p.image_path))}" alt="" loading="lazy">` : ""}</span>
     <span class="adm-info"><b>${esc(p.name)}</b><small>${esc(p.category)} · ${esc(p.code)} · ${esc(money(p.price))}</small></span>
     <button class="btn btn-sm btn-ghost" type="button" data-act="edit">Edit</button>
     <button class="btn btn-sm btn-ghost" type="button" data-act="delete">Delete</button>
   </li>`).join("");
+  applySearch();
 }
+/* ----- search ----- */
+const search = $("#search");
+const visibleChecks = () => $$(".adm-check", list).filter(c => !c.closest(".adm-row").hidden);
+function applySearch(){
+  const q = search.value.trim().toLowerCase();
+  let shown = 0;
+  $$(".adm-row", list).forEach(row => {
+    const p = products.find(x => x.id === row.dataset.id);
+    row.hidden = !`${p.name} ${p.category} ${p.code}`.toLowerCase().includes(q);
+    if (!row.hidden) return shown++;
+    selected.delete(p.id); $(".adm-check", row).checked = false;   // never bulk delete a row you cannot see
+  });
+  listNote.textContent = !products.length ? "No products yet. Add the first one with the form." : shown ? "" : "No products match your search.";
+  syncBulk();
+}
+/* delete asks twice, so one stray tap removes nothing; true on the second tap */
+function confirmed(b){
+  if (b.dataset.sure){ disarm(b); return true; }
+  b.dataset.label = b.textContent; b.dataset.sure = "1"; b.textContent = "Confirm " + b.textContent.toLowerCase();
+  b.timer = setTimeout(() => disarm(b), 4000);
+  return false;
+}
+function disarm(b){
+  if (!b.dataset.sure) return;
+  clearTimeout(b.timer); delete b.dataset.sure; b.textContent = b.dataset.label;
+}
+async function deleteProducts(items){
+  /* in batches, so a long list of ids still fits in the URL */
+  for (let i = 0; i < items.length; i += 100){
+    const batch = items.slice(i, i + 100);
+    await write(`/rest/v1/products?id=in.(${batch.map(p => encodeURIComponent(p.id)).join(",")})`, { method: "DELETE" });
+    batch.forEach(p => { removePhoto(p.image_path); selected.delete(p.id); });
+    if (editing && batch.some(p => p.id === editing.id)) resetForm();
+  }
+}
+
+/* ----- bulk select ----- */
+const selectAll = $("#selectAll"), bulkDelete = $("#bulkDelete");
+function syncBulk(){
+  disarm(bulkDelete);   // a changed selection needs a fresh confirmation
+  const n = selected.size, visible = visibleChecks().length;
+  $("#bulk").hidden = !visible;
+  selectAll.checked = n > 0 && n === visible;
+  selectAll.indeterminate = n > 0 && n < visible;
+  bulkDelete.disabled = !n;
+  bulkDelete.textContent = n ? `Delete selected (${n})` : "Delete selected";
+}
+selectAll.addEventListener("change", () => {
+  visibleChecks().forEach(c => {
+    const id = c.closest(".adm-row").dataset.id;
+    c.checked = selectAll.checked;
+    c.checked ? selected.add(id) : selected.delete(id);
+  });
+  syncBulk();
+});
+search.addEventListener("input", applySearch);
+list.addEventListener("change", e => {
+  const id = e.target.closest(".adm-row").dataset.id;
+  e.target.checked ? selected.add(id) : selected.delete(id);
+  syncBulk();
+});
+bulkDelete.addEventListener("click", async () => {
+  if (!confirmed(bulkDelete)) return;
+  const items = products.filter(p => selected.has(p.id));
+  bulkDelete.disabled = true; listNote.textContent = "Deleting…";
+  let failed = "";
+  try { await deleteProducts(items); }
+  catch(err){ failed = "Could not delete: " + err.message; }
+  await refresh();
+  if (failed) listNote.textContent = failed;
+});
+
 list.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   const p = products.find(x => x.id === b.closest(".adm-row").dataset.id);
   if (b.dataset.act === "edit") return startEdit(p);
-  if (!b.dataset.sure){   // delete asks twice, so one stray tap removes nothing
-    b.dataset.sure = "1"; b.textContent = "Confirm delete";
-    setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete"; }, 4000);
-    return;
-  }
+  if (!confirmed(b)) return;
   try {
-    await write(`/rest/v1/products?id=eq.${encodeURIComponent(p.id)}`, { method: "DELETE" });
-    removePhoto(p.image_path);
-    if (editing && editing.id === p.id) resetForm();
+    await deleteProducts([p]);
     refresh();
   } catch(err){ listNote.textContent = "Could not delete: " + err.message; }
 });

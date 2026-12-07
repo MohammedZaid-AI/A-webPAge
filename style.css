@@ -534,6 +534,12 @@ html.still .steps li{--sink:0em}
 .adm-hint{font-size:.92rem;color:var(--muted)}
 .adm-errors{margin:0;padding-left:1.2em;max-height:180px;overflow:auto;font-size:.9rem;color:var(--muted)}
 .adm-grid h2{margin-bottom:16px;font-size:1.5rem}
+.adm-bulk:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:0 11px 10px}
+.adm-bulk label{display:flex;align-items:center;gap:12px;cursor:pointer}
+.adm-bulk input,.adm-check{flex:none;width:18px;height:18px;accent-color:var(--red);cursor:pointer}
+.adm-bulk button:disabled{opacity:.45;cursor:default}
+.adm-search{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line-strong);border-radius:999px;padding:.7rem 1.1rem;width:100%;margin-bottom:12px}
+.adm-row[hidden]{display:none}
 .adm-list{list-style:none;padding:0;display:grid;gap:10px}
 .adm-row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--line)}
 .adm-thumb{flex:none;width:56px;height:56px;border-radius:10px;background:var(--panel2);overflow:hidden}
@@ -544,7 +550,7 @@ html.still .steps li{--sink:0em}
 @media(max-width:760px){
   .adm-grid,.pdlg[open]{grid-template-columns:1fr}
   .adm-row{flex-wrap:wrap}
-  .adm-info{flex-basis:calc(100% - 70px)}
+  .adm-info{flex-basis:calc(100% - 100px)}
 }
 
 /* chatbot (chat.js) */

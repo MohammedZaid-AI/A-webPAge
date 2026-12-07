@@ -75,6 +75,11 @@
 
       <section aria-labelledby="listTitle">
         <h2 id="listTitle">All products</h2>
+        <input class="adm-search" id="search" type="search" placeholder="Search by name, type or code" aria-label="Search products" autocomplete="off">
+        <div class="adm-bulk" id="bulk" hidden>
+          <label><input type="checkbox" id="selectAll"> Select all</label>
+          <button class="btn btn-sm btn-ghost" type="button" id="bulkDelete" disabled>Delete selected</button>
+        </div>
         <ul class="adm-list" id="list"></ul>
         <p class="pnote" id="listNote" role="status"></p>
       </section>
