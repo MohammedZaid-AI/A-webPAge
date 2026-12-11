@@ -61,8 +61,8 @@ const visibleChecks = () => $$(".adm-check", list).filter(c => !c.closest(".adm-
 function applySearch(){
   const q = search.value.trim().toLowerCase();
   let shown = 0;
-  $$(".adm-row", list).forEach(row => {
-    const p = products.find(x => x.id === row.dataset.id);
+  $$(".adm-row", list).forEach((row, i) => {
+    const p = products[i];   // rows are drawn in the same order
     row.hidden = !`${p.name} ${p.category} ${p.code}`.toLowerCase().includes(q);
     if (!row.hidden) return shown++;
     selected.delete(p.id); $(".adm-check", row).checked = false;   // never bulk delete a row you cannot see

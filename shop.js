@@ -41,7 +41,16 @@ async function sb(path, { method = "GET", body, token, headers = {}, file } = {}
   }
   return res.status === 204 ? null : res.json().catch(() => null);
 }
-const listProducts = () => sb("/rest/v1/products?select=*&order=created_at.desc");
+/* Supabase returns at most 1,000 rows per request ("Max rows"), so read page by page until one comes back empty.
+   id breaks ties: rows imported together share created_at, and pages would otherwise overlap */
+async function listProducts(){
+  const all = [];
+  for (;;){
+    const page = await sb(`/rest/v1/products?select=*&order=created_at.desc,id.desc&limit=1000&offset=${all.length}`);
+    if (!page?.length) return all;
+    all.push(...page);
+  }
+}
 
 const money = p => p == null ? "Ask for price" : "QAR " + Number(p).toLocaleString("en-US", { maximumFractionDigits: 2 });
 function buyUrl(p){
