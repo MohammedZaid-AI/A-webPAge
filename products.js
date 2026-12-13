@@ -1,5 +1,5 @@
 let products = [], cat = "All";
-const grid = $("#pgrid"), chips = $("#chips"), note = $("#pnote"), dlg = $("#pdlg");
+const grid = $("#pgrid"), note = $("#pnote"), dlg = $("#pdlg");
 
 const card = (p, i) => `<article class="pcard" style="--i:${Math.min(i, 12)}">
   <button class="pcard-open" type="button" data-id="${esc(p.id)}" aria-label="View details: ${esc(p.name)}">
@@ -10,20 +10,49 @@ const card = (p, i) => `<article class="pcard" style="--i:${Math.min(i, 12)}">
   <a class="btn btn-sm pcard-buy" href="${esc(buyUrl(p))}" target="_blank" rel="noopener noreferrer">Buy Now</a>
 </article>`;
 
+const PER_PAGE = 24;
+let q = "", page = 1;
+const bar = $("#toolbar"), sel = $("#catSel"), search = $("#search"), count = $("#count"), pager = $("#pager");
+
 function render(){
-  const shown = cat === "All" ? products : products.filter(p => p.category === cat);
-  grid.innerHTML = shown.map(card).join("");
+  const term = q.trim().toLowerCase();
+  const shown = products.filter(p => (cat === "All" || p.category === cat) &&
+    (!term || `${p.name} ${p.code}`.toLowerCase().includes(term)));
+  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
+  page = Math.min(page, pages);
+  const start = (page - 1) * PER_PAGE;
+  grid.innerHTML = shown.slice(start, start + PER_PAGE).map(card).join("");
   note.hidden = shown.length > 0;
-  if (!shown.length) note.textContent = products.length ? "Nothing in this group yet." : "No products yet. Check back soon, or ask us on WhatsApp.";
+  if (!shown.length) note.textContent = products.length ? "No products match." : "No products yet. Check back soon, or ask us on WhatsApp.";
+  count.textContent = shown.length ? `Showing ${start + 1}-${Math.min(start + PER_PAGE, shown.length)} of ${shown.length}` : "";
+  renderPager(pages);
+}
+function renderPager(pages){
+  pager.hidden = pages < 2;
+  if (pages < 2) return;
+  const nums = [...new Set([1, page - 1, page, page + 1, pages])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+  let html = `<button type="button" data-p="${page - 1}" ${page === 1 ? "disabled" : ""}>Previous</button>`, prev = 0;
+  for (const n of nums){
+    if (n - prev > 1) html += `<span class="pager-gap">…</span>`;
+    html += `<button type="button" data-p="${n}" ${n === page ? 'aria-current="page"' : ""}>${n}</button>`;
+    prev = n;
+  }
+  html += `<button type="button" data-p="${page + 1}" ${page === pages ? "disabled" : ""}>Next</button>`;
+  pager.innerHTML = html;
 }
 function renderChips(){
-  const cats = ["All", ...new Set(products.map(p => p.category))];
-  chips.hidden = cats.length < 3;
-  chips.innerHTML = cats.map(c => `<button type="button" aria-pressed="${c === cat}">${esc(c)}</button>`).join("");
+  const cats = [...new Set(products.map(p => p.category))].sort((a, b) => a.localeCompare(b));
+  bar.hidden = !products.length;
+  sel.innerHTML = [`<option value="All">All types (${products.length})</option>`,
+    ...cats.map(c => `<option value="${esc(c)}">${esc(c)} (${products.filter(p => p.category === c).length})</option>`)].join("");
+  sel.value = cat;
 }
-chips.addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  cat = b.textContent; renderChips(); render();
+sel.addEventListener("change", () => { cat = sel.value; page = 1; render(); });
+search.addEventListener("input", () => { q = search.value; page = 1; render(); });
+pager.addEventListener("click", e => {
+  const b = e.target.closest("button[data-p]"); if (!b || b.disabled) return;
+  page = +b.dataset.p; render();
+  bar.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 grid.addEventListener("click", e => {

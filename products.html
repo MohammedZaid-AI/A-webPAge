@@ -40,9 +40,14 @@
   <div class="wrap">
     <h1>Products</h1>
     <p class="shop-lede">Tap Buy Now on any item. WhatsApp opens with the product name, type and code filled in, and we reply with the price and stock.</p>
-    <div class="chips" id="chips" role="group" aria-label="Filter by type" hidden></div>
+    <div class="toolbar" id="toolbar" hidden>
+      <input class="tb-search" id="search" type="search" placeholder="Search by name or code" aria-label="Search products" autocomplete="off">
+      <select class="tb-select" id="catSel" aria-label="Filter by type"></select>
+      <span class="tb-count" id="count" role="status"></span>
+    </div>
     <p class="pnote" id="pnote" role="status">Loading products…</p>
     <div class="pgrid" id="pgrid"></div>
+    <nav class="pager" id="pager" aria-label="Pages" hidden></nav>
   </div>
 </main>
 
