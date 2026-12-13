@@ -369,6 +369,8 @@ html.still .steps li{--sink:0em}
 .pill-btn svg{transition:translate .35s var(--spring)}
 .pill-btn:hover,.pill-btn:focus-visible{background:var(--text);color:var(--bg);border-color:var(--text)}
 .pill-btn:hover svg{translate:2px -2px}
+.quote-fab{position:fixed;left:20px;bottom:20px;z-index:60;background:var(--bg2);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.quote-fab:hover,.quote-fab:focus-visible{background:var(--text)}
 .dock{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;gap:2px;padding:5px;border-radius:999px;background:color-mix(in srgb,var(--bg2) 82%,transparent);border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 10px 30px #0003}
 .dock .icon-btn{border:0}
 
@@ -441,7 +443,7 @@ html.still .steps li{--sink:0em}
   .hero-chip{font-size:.85rem;margin-bottom:26px}
   .hero-ask{flex-direction:column}
   .ask-btn{width:100%}
-  .nav-right a.pill-btn{display:none}
+  .quote-fab{left:14px;bottom:14px;padding:.62rem 1.05rem}
   #signOut{padding:.55rem 1rem}
 }
 #signOut,#signOut:hover,#signOut:focus-visible{background:#fff;color:#000;border-color:#fff;cursor:pointer}
