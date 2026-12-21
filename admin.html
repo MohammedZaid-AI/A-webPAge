@@ -84,12 +84,57 @@
         <p class="pnote" id="listNote" role="status"></p>
       </section>
     </div>
+
+    <section class="adm-card bulk-up" id="bulkUp" aria-labelledby="bulkTitle" hidden>
+      <h2 id="bulkTitle">Bulk photo upload</h2>
+      <p class="adm-hint">Name each file after its product code. Capitals, spaces and punctuation do not matter, so <b>mspc-board-mac-0016.jpg</b> matches <b>MSPC-BOARD/MAC-0016</b>. Add <b>_1</b>, <b>_2</b> for extra photos. You can also add an Excel or CSV file with the headings <b>File name</b> and <b>Product code</b>.</p>
+      <label class="bulk-drop" id="bulkDrop">Drop photos here, or choose them
+        <input id="bulkFiles" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.csv,.xlsx">
+      </label>
+      <progress id="bulkBar" hidden></progress>
+      <p class="adm-status" id="bulkStatus" role="status"></p>
+      <div id="bulkReview" hidden>
+        <ul class="adm-errors" id="bulkMapErrors" hidden></ul>
+        <div class="bulk-tools">
+          <label>If a product already has an image
+            <select id="bulkMode"><option value="keep">Keep old</option><option value="replace">Replace</option><option value="extra">Add as extra</option></select>
+          </label>
+          <label>Show<select id="bulkFilter"></select></label>
+          <button class="btn" type="button" id="bulkConfirm" disabled>Nothing to upload</button>
+          <button class="btn btn-ghost" type="button" id="bulkStop" hidden>Stop</button>
+          <button class="btn btn-ghost" type="button" id="bulkClear">Clear list</button>
+        </div>
+        <div class="bulk-scroll">
+          <table class="bulk-table">
+            <thead><tr><th>Image</th><th>File name</th><th>Product</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody id="bulkRows"></tbody>
+          </table>
+        </div>
+        <nav class="pager" id="bulkPager" aria-label="Preview pages" hidden></nav>
+      </div>
+      <div id="bulkResult" hidden>
+        <h3>Result</h3>
+        <p id="bulkSummary"></p>
+        <details><summary>Uploaded</summary><ul class="adm-errors" id="bulkOk"></ul></details>
+        <details open><summary>Failed</summary><ul class="adm-errors" id="bulkFail"></ul></details>
+        <button class="btn btn-ghost" type="button" id="bulkCsv" hidden>Download failed list (CSV)</button>
+      </div>
+    </section>
   </div>
 </main>
+
+<dialog class="bulk-pick" id="bulkPick" aria-labelledby="bulkPickName">
+  <h3 id="bulkPickName"></h3>
+  <input class="adm-search" id="bulkPickSearch" type="search" placeholder="Search by code or name" aria-label="Search by code or name" autocomplete="off">
+  <ul id="bulkPickList"></ul>
+  <button class="btn btn-ghost btn-sm" type="button" id="bulkPickClose">Cancel</button>
+</dialog>
 
 <script src="config.js"></script>
 <script src="shop.js"></script>
 <script src="xlsx.js"></script>
+<script src="bulk-match.js"></script>
 <script src="admin.js"></script>
+<script src="bulk.js"></script>
 </body>
 </html>

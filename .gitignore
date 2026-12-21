@@ -21,3 +21,6 @@ public/
 .env.local
 .env*.local
 .vercel/
+
+# Fake photos made by tests/make-fixtures.js
+tests/fixtures-out/

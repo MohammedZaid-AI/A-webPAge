@@ -41,12 +41,23 @@ async function sb(path, { method = "GET", body, token, headers = {}, file } = {}
   }
   return res.status === 204 ? null : res.json().catch(() => null);
 }
+/* Bulk uploads have smaller WebP copies beside the original; photos saved by the product form do not */
+const copyPath = (path, size) => path.replace(/\.\w+$/, `_${size}.webp`);
+const photo = (p, size, path = p.image_path) => !path ? "" : photoUrl((p.product_images || []).some(i => i.path === path) ? copyPath(path, size) : path);
+const extraImages = p => (p.product_images || []).filter(i => !i.replaced && i.path !== p.image_path).sort((a, b) => a.position - b.position);
+
 /* Supabase returns at most 1,000 rows per request ("Max rows"), so read page by page until one comes back empty.
    id breaks ties: rows imported together share created_at, and pages would otherwise overlap */
-async function listProducts(){
+async function listProducts(token){
   const all = [];
+  let select = `*,product_images(path,position,replaced${token ? ",sha256" : ""})`;
   for (;;){
-    const page = await sb(`/rest/v1/products?select=*&order=created_at.desc,id.desc&limit=1000&offset=${all.length}`);
+    let page;
+    try { page = await sb(`/rest/v1/products?select=${select}&order=created_at.desc,id.desc&limit=1000&offset=${all.length}`, { token }); }
+    catch(e){
+      if (e.code !== "PGRST200" || select === "*") throw e;
+      select = "*"; continue;   // supabase-bulk-images.sql has not been run yet
+    }
     if (!page?.length) return all;
     all.push(...page);
   }

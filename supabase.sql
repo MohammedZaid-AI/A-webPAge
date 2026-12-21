@@ -31,4 +31,5 @@ create policy "remove photos" on storage.objects for delete to authenticated usi
 
 -- Run after creating your admin user in Authentication > Users (use that user's email):
 -- update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}' where email = 'YOUR_ADMIN_EMAIL';
+-- Then run supabase-bulk-images.sql (bulk photo upload).
 -- Then also turn OFF "Allow new users to sign up" in Authentication > Sign In / Providers.

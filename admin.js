@@ -1,7 +1,23 @@
 /* Admin: sign in, then add, edit and delete products. Only a signed-in user can write (see supabase.sql). */
 const TOKEN_KEY = "gc-admin-token";
-const getToken = () => { try { return sessionStorage.getItem(TOKEN_KEY); } catch(e){ return null; } };
-const setToken = t => { try { t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); } catch(e){} };
+/* kept in memory too, for browsers that block sessionStorage */
+let session = (() => { try { return JSON.parse(sessionStorage.getItem(TOKEN_KEY)); } catch(e){ return null; } })();
+function setSession(r){
+  session = r ? { access: r.access_token, refresh: r.refresh_token, expires: Date.now() + (r.expires_in || 3600) * 1000 } : null;
+  try { session ? sessionStorage.setItem(TOKEN_KEY, JSON.stringify(session)) : sessionStorage.removeItem(TOKEN_KEY); } catch(e){}
+}
+const signedOut = () => Object.assign(new Error("Your session ended. Sign in again."), { status: 401 });
+let renewing = null;
+/* a long upload outlasts the one-hour login, so renew it shortly before it ends */
+async function freshToken(){
+  if (!session) throw signedOut();
+  if (Date.now() < session.expires - 60000) return session.access;
+  renewing ||= sb("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: session.refresh } })
+    .then(setSession, e => { if (!e.status || e.status >= 500) throw e; expired(); throw signedOut(); })
+    .finally(() => { renewing = null; });
+  await renewing;
+  return session.access;
+}
 
 const loginForm = $("#login"), panel = $("#panel"), signOut = $("#signOut");
 const form = $("#pform"), list = $("#list"), listNote = $("#listNote");
@@ -15,13 +31,13 @@ const toPrice = text => {
 };
 
 function show(signedIn){
-  loginForm.hidden = signedIn; panel.hidden = !signedIn; signOut.hidden = !signedIn;
+  loginForm.hidden = signedIn; panel.hidden = !signedIn; signOut.hidden = !signedIn; $("#bulkUp").hidden = !signedIn;
   if (signedIn) refresh();
 }
-function expired(){ setToken(null); show(false); loginStatus.textContent = "Your session ended. Sign in again."; }
+function expired(){ setSession(null); show(false); loginStatus.textContent = "Your session ended. Sign in again."; }
 /* every write goes through here so an ended session returns to the sign-in form */
 const write = async (path, opts) => {
-  try { return await sb(path, { token: getToken(), ...opts }); }
+  try { return await sb(path, { token: await freshToken(), ...opts }); }
   catch(e){ if (e.status === 401 || e.status === 403) expired(); throw e; }
 };
 
@@ -31,24 +47,25 @@ loginForm.addEventListener("submit", async e => {
   loginStatus.textContent = "Signing in…";
   try {
     const r = await sb("/auth/v1/token?grant_type=password", { method: "POST", body: { email: f.get("email").trim(), password: f.get("password") } });
-    setToken(r.access_token); loginForm.reset(); loginStatus.textContent = ""; show(true);
+    setSession(r); loginForm.reset(); loginStatus.textContent = ""; show(true);
   } catch(err){
     loginStatus.textContent = err.status === 400 ? "Wrong email or password." : err.message;
   }
 });
 signOut.addEventListener("click", () => {
-  sb("/auth/v1/logout", { method: "POST", token: getToken() }).catch(() => {});   // revoke the session server-side too
-  setToken(null); resetForm(); selected.clear(); show(false); });
+  if (session) sb("/auth/v1/logout", { method: "POST", token: session.access }).catch(() => {});   // revoke the session server-side too
+  setSession(null); resetForm(); selected.clear(); document.dispatchEvent(new Event("gc-signout")); show(false); });
 
 /* ----- list ----- */
 async function refresh(){
-  try { products = await listProducts() || []; } catch(e){ listNote.textContent = e.message; return; }
+  try { products = await listProducts(await freshToken()) || []; }
+  catch(e){ if (e.status === 401) expired(); else listNote.textContent = e.message; return; }
   $("#cats").innerHTML = [...new Set(products.map(p => p.category))].map(c => `<option value="${esc(c)}">`).join("");
   const ids = new Set(products.map(p => p.id));
   for (const id of selected) if (!ids.has(id)) selected.delete(id);   // forget rows that are gone
   list.innerHTML = products.map(p => `<li class="adm-row" data-id="${esc(p.id)}">
     <input class="adm-check" type="checkbox" aria-label="Select ${esc(p.name)}"${selected.has(p.id) ? " checked" : ""}>
-    <span class="adm-thumb">${p.image_path ? `<img src="${esc(photoUrl(p.image_path))}" alt="" loading="lazy">` : ""}</span>
+    <span class="adm-thumb">${p.image_path ? `<img src="${esc(photo(p, 600))}" alt="" loading="lazy">` : ""}</span>
     <span class="adm-info"><b>${esc(p.name)}</b><small>${esc(p.category)} · ${esc(p.code)} · ${esc(money(p.price))}</small></span>
     <button class="btn btn-sm btn-ghost" type="button" data-act="edit">Edit</button>
     <button class="btn btn-sm btn-ghost" type="button" data-act="delete">Delete</button>
@@ -86,7 +103,8 @@ async function deleteProducts(items){
   for (let i = 0; i < items.length; i += 100){
     const batch = items.slice(i, i + 100);
     await write(`/rest/v1/products?id=in.(${batch.map(p => encodeURIComponent(p.id)).join(",")})`, { method: "DELETE" });
-    batch.forEach(p => { removePhoto(p.image_path); selected.delete(p.id); });
+    removeFiles(batch.flatMap(p => [p.image_path, ...(p.product_images || []).map(i => i.path)]));
+    batch.forEach(p => selected.delete(p.id));
     if (editing && batch.some(p => p.id === editing.id)) resetForm();
   }
 }
@@ -148,7 +166,7 @@ function startEdit(p){
   resetForm(); editing = p;
   for (const k of ["name", "category", "code", "description"]) form.elements[k].value = p[k] || "";
   form.elements.price.value = p.price ?? "";
-  if (p.image_path){ $("#preview img").src = photoUrl(p.image_path); $("#preview").hidden = false; }
+  if (p.image_path){ $("#preview img").src = photo(p, 600); $("#preview").hidden = false; }
   $("#formTitle").textContent = "Edit product"; $("#cancelBtn").hidden = false;
   form.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -179,7 +197,18 @@ $("#photo").addEventListener("change", async e => {
     $("#preview img").src = picked.preview; $("#preview").hidden = false; formStatus.textContent = "";
   } catch(err){ e.target.value = ""; formStatus.textContent = err.message; }
 });
-const removePhoto = path => { if (path) write(`/storage/v1/object/${SB.bucket}/${path}`, { method: "DELETE" }).catch(() => {}); };
+/* removes originals and their smaller copies; names that do not exist are ignored */
+function removeFiles(paths){
+  const prefixes = [...new Set(paths.filter(Boolean))].flatMap(p => [p, copyPath(p, 600), copyPath(p, 1200)]);
+  for (let i = 0; i < prefixes.length; i += 900)
+    write(`/storage/v1/object/${SB.bucket}`, { method: "DELETE", body: { prefixes: prefixes.slice(i, i + 900) } }).catch(() => {});
+}
+/* a photo swapped out in the form also leaves the image table */
+function removePhoto(path){
+  if (!path) return;
+  removeFiles([path]);
+  write(`/rest/v1/product_images?path=eq.${encodeURIComponent(path)}`, { method: "DELETE" }).catch(() => {});
+}
 
 form.addEventListener("submit", async e => {
   e.preventDefault();
@@ -275,4 +304,4 @@ iform.addEventListener("submit", async e => {
   }
 });
 
-show(!!getToken());
+show(!!session);

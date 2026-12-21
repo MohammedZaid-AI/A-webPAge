@@ -25,6 +25,9 @@ Plain HTML, CSS and JavaScript. No build step and no frameworks.
 | `config.js` | Contact details, WhatsApp number and Supabase connection. Edit here. |
 | `products.html`, `products.js` | Public Products page: filter, details, Buy Now on WhatsApp |
 | `admin.html`, `admin.js` | Admin page at `/admin.html`: sign in, add, edit, delete products, or import many from an Excel sheet |
+| `bulk.js`, `bulk-match.js` | Bulk photo upload on the admin page: the screen, and the matching and file rules |
+| `supabase-bulk-images.sql` | Database setup for bulk upload, run once |
+| `tests/` | `npm test`, plus fake photos and products for a trial run |
 | `xlsx.js` | Reads the first sheet of an uploaded `.xlsx` file in the browser (no library) |
 | `shop.js` | Code shared by the Products and admin pages |
 | `chat.js` | Floating chat button and window on the Home and Products pages |
@@ -47,6 +50,31 @@ Products live in a free [Supabase](https://supabase.com) project, so the admin c
 
 Buy Now opens WhatsApp (the `whatsapp` number in `config.js`) with the product name, type and code filled in.
 
+
+## Bulk photo upload
+
+Run `supabase-bulk-images.sql` once in the SQL Editor, after `supabase.sql`. Run it **before** using the new admin page. It does not change any product detail.
+
+Name each photo after its product code. Capitals, spaces and punctuation are ignored (`mspc-board-mac-0016.jpg` matches `MSPC-BOARD/MAC-0016`), and `_1`, `_2` add extra photos. A CSV or `.xlsx` file with the headings **File name** and **Product code** overrides the names. Nothing is saved until **Confirm**. Originals are stored untouched, with 600px and 1200px WebP copies for the site.
+
+- Limits: WebP, JPG or PNG, 10 MB and 40 megapixels per photo. Mapping file: 2 MB and 5,000 rows, no formulas.
+- After closing the page, choose the same files again. Photos already uploaded are skipped.
+- **Replace** keeps the old file in storage. To undo, find `old_path` in the `upload_log` table and put it back in that product's `image_path`.
+- Originals are public and keep their camera data, which can include the GPS location. Remove it first if that matters.
+- Storage: originals plus about 230 KB of copies per photo. The Supabase Free plan holds 1 GB.
+
+### Trial with 50 fake photos
+
+Use a **separate test Supabase project**, never the live one.
+
+1. `npm install`, then `node tests/make-fixtures.js`. It writes `tests/fixtures-out/`.
+2. In the test project, run `supabase.sql`, `supabase-bulk-images.sql` and `tests/fixtures-out/fake-products.sql`, then add an admin user as in the setup above.
+3. Save a copy of your `config.js`, then put the test project's URL and `anon` key in it.
+4. Run `python -m http.server 8000 --bind 127.0.0.1` and open `http://localhost:8000/admin.html`.
+5. Choose every file in `tests/fixtures-out/photos` together with `mapping.csv`.
+6. Put your own `config.js` back.
+
+You should see 39 matched, 2 not matched, 2 duplicates and 7 problems before Confirm, and one match carries a "not 3:4" warning. Try matching `unknown-photo-1.png` by hand.
 
 ## Chatbot (one time)
 
