@@ -38,6 +38,40 @@
       <p class="adm-status" id="loginStatus" role="status"></p>
     </form>
 
+    <div class="adm-grid" id="panel" hidden>
+      <div class="adm-side">
+      <form class="adm-card" id="pform" novalidate>
+        <h2 id="formTitle">Add a product</h2>
+        <label>Photo
+          <input name="photo" id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <div class="adm-preview" id="preview" hidden><img alt="Photo preview"></div>
+        <label>Product name<input name="name" required maxlength="120"></label>
+        <label>Product type
+          <input name="category" list="cats" required maxlength="60" placeholder="For example, Shirt Button" autocomplete="off">
+          <datalist id="cats"></datalist>
+        </label>
+        <label>Product code<input name="code" required maxlength="40" placeholder="For example, BTN-1025" autocomplete="off"></label>
+        <label>Description<textarea name="description" rows="4" maxlength="2000"></textarea></label>
+        <label>Price in QAR (leave empty if it depends on the order)<input name="price" inputmode="decimal" maxlength="10" placeholder="For example, 12.50"></label>
+        <div class="adm-actions">
+          <button class="btn" type="submit" id="saveBtn">Save product</button>
+          <button class="btn btn-ghost" type="button" id="cancelBtn" hidden>Cancel edit</button>
+        </div>
+        <p class="adm-status" id="formStatus" role="status"></p>
+      </form>
+
+      <form class="adm-card" id="iform" novalidate>
+        <h2>Import from Excel</h2>
+        <p class="adm-hint">Put these headings in the first row: <b>Product name</b>, <b>Product type</b>, <b>Product code</b>, <b>Description</b>, <b>Price</b>. A row whose code is already on the site updates that product and keeps its photo. Add photos afterwards with Edit.</p>
+        <label>Excel file (.xlsx)
+          <input id="sheet" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        </label>
+        <ul class="adm-errors" id="importErrors" hidden></ul>
+        <button class="btn" type="submit" id="importBtn" disabled>Import products</button>
+        <p class="adm-status" id="importStatus" role="status"></p>
+      </form>
+
     <section class="adm-card bulk-up" id="bulkUp" aria-labelledby="bulkTitle" hidden>
       <h2 id="bulkTitle">Bulk photo upload</h2>
       <p class="adm-hint">Name each file after its product code. Capitals, spaces and punctuation do not matter, so <b>mspc-board-mac-0016.jpg</b> matches <b>MSPC-BOARD/MAC-0016</b>. Add <b>_1</b>, <b>_2</b> for extra photos. You can also add an Excel or CSV file with the headings <b>File name</b> and <b>Product code</b>.</p>
@@ -73,40 +107,6 @@
         <button class="btn btn-ghost" type="button" id="bulkCsv" hidden>Download failed list (CSV)</button>
       </div>
     </section>
-
-    <div class="adm-grid" id="panel" hidden>
-      <div class="adm-side">
-      <form class="adm-card" id="pform" novalidate>
-        <h2 id="formTitle">Add a product</h2>
-        <label>Photo
-          <input name="photo" id="photo" type="file" accept="image/jpeg,image/png,image/webp">
-        </label>
-        <div class="adm-preview" id="preview" hidden><img alt="Photo preview"></div>
-        <label>Product name<input name="name" required maxlength="120"></label>
-        <label>Product type
-          <input name="category" list="cats" required maxlength="60" placeholder="For example, Shirt Button" autocomplete="off">
-          <datalist id="cats"></datalist>
-        </label>
-        <label>Product code<input name="code" required maxlength="40" placeholder="For example, BTN-1025" autocomplete="off"></label>
-        <label>Description<textarea name="description" rows="4" maxlength="2000"></textarea></label>
-        <label>Price in QAR (leave empty if it depends on the order)<input name="price" inputmode="decimal" maxlength="10" placeholder="For example, 12.50"></label>
-        <div class="adm-actions">
-          <button class="btn" type="submit" id="saveBtn">Save product</button>
-          <button class="btn btn-ghost" type="button" id="cancelBtn" hidden>Cancel edit</button>
-        </div>
-        <p class="adm-status" id="formStatus" role="status"></p>
-      </form>
-
-      <form class="adm-card" id="iform" novalidate>
-        <h2>Import from Excel</h2>
-        <p class="adm-hint">Put these headings in the first row: <b>Product name</b>, <b>Product type</b>, <b>Product code</b>, <b>Description</b>, <b>Price</b>. A row whose code is already on the site updates that product and keeps its photo. Add photos afterwards with Edit.</p>
-        <label>Excel file (.xlsx)
-          <input id="sheet" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-        </label>
-        <ul class="adm-errors" id="importErrors" hidden></ul>
-        <button class="btn" type="submit" id="importBtn" disabled>Import products</button>
-        <p class="adm-status" id="importStatus" role="status"></p>
-      </form>
       </div>
 
       <section aria-labelledby="listTitle">
