@@ -174,10 +174,16 @@
       let next = 0;
       await Promise.all([0, 1, 2, 3].map(async () => {
         while (next < batch.length){
+          let noMain = false;
           for (const it of batch[next++]){   // one product's images go in order, so the main one is first
             if (stop || mine !== generation) return;
-            await uploadOne(it);
-            bar.value = ++count; status.textContent = `Uploaded ${count} of ${queue.length}…`;
+            /* an extra must not become the product image just because the main file failed */
+            if (noMain) it.failed = "Not uploaded because the main image failed. Press Confirm to try both again.";
+            else {
+              await uploadOne(it);
+              noMain = !!it.failed && it.action !== "extra" && !it.product.image_path;
+            }
+            bar.value = ++count; status.textContent = `Processed ${count} of ${queue.length}…`;
           }
         }
       }));
@@ -252,7 +258,7 @@
   box.addEventListener("dragleave", e => { if (!box.contains(e.relatedTarget)) drop.classList.remove("over"); });
   box.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); });
   /* a file dropped just outside the box must not replace the page and lose the list */
-  for (const type of ["dragover", "drop"]) window.addEventListener(type, e => e.preventDefault());
+  for (const type of ["dragover", "drop"]) window.addEventListener(type, e => { if (!e.target.matches?.('input[type="file"]')) e.preventDefault(); });
   window.addEventListener("beforeunload", e => { if (busy) e.preventDefault(); });
   document.addEventListener("gc-signout", clear);
 })();
