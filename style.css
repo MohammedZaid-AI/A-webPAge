@@ -574,7 +574,7 @@ html.still .steps li{--sink:0em}
 }
 
 /* bulk photo upload (admin) */
-.bulk-up:not([hidden]){margin-top:40px;grid-template-columns:minmax(0,1fr)}
+.bulk-up:not([hidden]){grid-template-columns:minmax(0,1fr)}
 .adm-card .bulk-drop{justify-items:center;text-align:center;padding:28px;border:2px dashed var(--line-strong);border-radius:var(--r-md);cursor:pointer}
 .bulk-drop.over{border-color:var(--red);background:var(--panel2)}
 .bulk-drop input{max-width:420px}
@@ -582,17 +582,21 @@ html.still .steps li{--sink:0em}
 .bulk-tools{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}
 .bulk-up select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line-strong);border-radius:12px;padding:.55rem .8rem}
 .bulk-up .btn:disabled{opacity:.45;cursor:default}
-.bulk-scroll{overflow-x:auto}
-.bulk-table{width:100%;border-collapse:collapse;font-size:.92rem}
-.bulk-table th,.bulk-table td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
+/* the side column is narrow, so each preview row stacks: picture on the left, details beside it */
+.bulk-table thead{display:none}
+.bulk-table,.bulk-table tbody{display:block}
+.bulk-table{width:100%;font-size:.92rem}
+.bulk-table tr{display:grid;grid-template-columns:48px minmax(0,1fr);align-content:start;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.bulk-table td{grid-column:2}
+.bulk-table td:first-child{grid-column:1;grid-row:1/span 4}
 .bulk-table img{width:48px;height:64px;object-fit:contain;background:var(--panel2);border-radius:6px}
-.bulk-table small{display:block;color:var(--muted);max-width:340px}
-.bulk-name{word-break:break-all;min-width:150px}
+.bulk-table small{display:block;color:var(--muted)}
+.bulk-name{word-break:break-all}
 .bulk-tag{font-weight:700;white-space:nowrap}
 .bulk-tag[data-s="matched"],.bulk-tag[data-s="done"]{color:#2f9e5b}
 .bulk-tag[data-s="problem"],.bulk-tag[data-s="failed"]{color:var(--red)}
 .bulk-tag[data-s="unmatched"],.bulk-tag[data-s="duplicate"]{color:#c98a12}
-.bulk-controls{display:flex;flex-wrap:wrap;gap:6px;min-width:200px}
+.bulk-controls{display:flex;flex-wrap:wrap;gap:6px}
 .bulk-pick{width:min(92vw,520px);max-height:80vh;margin:auto;padding:20px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);color:var(--text)}
 .bulk-pick::backdrop{background:#000000cc}
 .bulk-pick h3{margin-bottom:12px;word-break:break-all}
