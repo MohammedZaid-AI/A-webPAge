@@ -3,7 +3,7 @@ const grid = $("#pgrid"), note = $("#pnote"), dlg = $("#pdlg");
 
 const card = (p, i) => `<article class="pcard" style="--i:${Math.min(i, 12)}">
   <button class="pcard-open" type="button" data-id="${esc(p.id)}" aria-label="View details: ${esc(p.name)}">
-    <span class="pcard-media">${p.image_path ? `<img src="${esc(photoUrl(p.image_path))}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : `<span class="pcard-none">No photo</span>`}</span>
+    <span class="pcard-media">${p.image_path ? `<img src="${esc(photo(p, 600))}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : `<span class="pcard-none">No photo</span>`}</span>
     <span class="pcard-body"><span class="pcard-cat">${esc(p.category)}</span><h3>${esc(p.name)}</h3>
       <span class="pcard-code">Code ${esc(p.code)}</span><span class="pcard-price">${esc(money(p.price))}</span></span>
   </button>
@@ -58,7 +58,10 @@ pager.addEventListener("click", e => {
 grid.addEventListener("click", e => {
   const b = e.target.closest(".pcard-open"); if (!b) return;
   const p = products.find(x => x.id === b.dataset.id); if (!p) return;
-  $("#pdImg").innerHTML = p.image_path ? `<img src="${esc(photoUrl(p.image_path))}" alt="${esc(p.name)}">` : `<span class="pcard-none">No photo</span>`;
+  const extras = extraImages(p);
+  const thumbs = !extras.length ? "" : `<div class="pd-thumbs">${[p.image_path, ...extras.map(i => i.path)].filter(Boolean).map((path, i) =>
+    `<button type="button" data-src="${esc(photo(p, 1200, path))}" aria-label="Photo ${i + 1}" aria-pressed="${i === 0}"><img src="${esc(photo(p, 600, path))}" alt="" loading="lazy"></button>`).join("")}</div>`;
+  $("#pdImg").innerHTML = p.image_path ? `<img class="pd-main" src="${esc(photo(p, 1200))}" alt="${esc(p.name)}">${thumbs}` : `<span class="pcard-none">No photo</span>`;
   $("#pdCat").textContent = p.category;
   $("#pdName").textContent = p.name;
   $("#pdCode").textContent = "Code " + p.code;
@@ -66,6 +69,11 @@ grid.addEventListener("click", e => {
   $("#pdDesc").textContent = p.description || "";
   $("#pdBuy").href = buyUrl(p);
   dlg.showModal();
+});
+$("#pdImg").addEventListener("click", e => {
+  const b = e.target.closest("button[data-src]"); if (!b) return;
+  $("#pdImg .pd-main").src = b.dataset.src;
+  $$("#pdImg button").forEach(x => x.setAttribute("aria-pressed", x === b));
 });
 $("#pdClose").addEventListener("click", () => dlg.close());
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });

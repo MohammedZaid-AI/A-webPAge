@@ -519,8 +519,9 @@ html.still .steps li{--sink:0em}
 @media(prefers-reduced-motion:reduce){.pcard{animation:none}}
 .pcard:hover{border-color:var(--red)}
 .pcard-open{display:flex;flex-direction:column;flex:1;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.pcard-media{display:grid;place-items:center;aspect-ratio:4/3;background:var(--panel2);overflow:hidden}
-.pcard-media img,.pd-media img{width:100%;height:100%;object-fit:cover}
+/* product photos are 3:4 and are shown whole, never cropped */
+.pcard-media{display:grid;place-items:center;aspect-ratio:3/4;background:var(--panel2);overflow:hidden}
+.pcard-media img{width:100%;height:100%;min-height:0;object-fit:contain}
 .pcard-none{color:var(--muted);font-size:.9rem}
 .pcard-body{display:grid;gap:4px;padding:16px 18px 12px}
 .pcard-cat{color:var(--muted);font-size:.88rem}
@@ -531,7 +532,12 @@ html.still .steps li{--sink:0em}
 .pdlg{border:0;padding:0;border-radius:var(--r-lg);background:var(--panel);color:var(--text);width:min(92vw,860px);max-height:92vh;margin:auto;overflow:auto}
 .pdlg::backdrop{background:#000000cc;backdrop-filter:blur(6px)}
 .pdlg[open]{display:grid;grid-template-columns:1fr 1fr;animation:lbIn .35s var(--ease)}
-.pd-media{display:grid;place-items:center;background:var(--panel2);min-height:260px}
+.pd-media{display:grid;place-items:center;align-content:center;background:var(--panel2);min-height:260px;min-width:0}
+.pd-main{width:100%;aspect-ratio:3/4;max-height:calc(92vh - 92px);object-fit:contain}
+.pd-thumbs{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:10px}
+.pd-thumbs button{flex:none;width:54px;height:72px;padding:0;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer;overflow:hidden}
+.pd-thumbs button[aria-pressed="true"]{border-color:var(--red)}
+.pd-thumbs img{width:100%;height:100%;object-fit:contain}
 .pd-info{display:grid;gap:10px;align-content:center;justify-items:start;padding:clamp(22px,4vw,40px)}
 .pd-info h2{font-size:clamp(1.6rem,3vw,2.2rem)}
 .pd-desc{color:var(--muted);white-space:pre-line;margin-bottom:10px}
@@ -566,6 +572,33 @@ html.still .steps li{--sink:0em}
   .adm-row{flex-wrap:wrap}
   .adm-info{flex-basis:calc(100% - 100px)}
 }
+
+/* bulk photo upload (admin) */
+.bulk-up:not([hidden]){margin-top:40px;grid-template-columns:minmax(0,1fr)}
+.adm-card .bulk-drop{justify-items:center;text-align:center;padding:28px;border:2px dashed var(--line-strong);border-radius:var(--r-md);cursor:pointer}
+.bulk-drop.over{border-color:var(--red);background:var(--panel2)}
+.bulk-drop input{max-width:420px}
+.bulk-up progress{width:100%;accent-color:var(--red)}
+.bulk-tools{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:12px 0}
+.bulk-up select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line-strong);border-radius:12px;padding:.55rem .8rem}
+.bulk-up .btn:disabled{opacity:.45;cursor:default}
+.bulk-scroll{overflow-x:auto}
+.bulk-table{width:100%;border-collapse:collapse;font-size:.92rem}
+.bulk-table th,.bulk-table td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
+.bulk-table img{width:48px;height:64px;object-fit:contain;background:var(--panel2);border-radius:6px}
+.bulk-table small{display:block;color:var(--muted);max-width:340px}
+.bulk-name{word-break:break-all;min-width:150px}
+.bulk-tag{font-weight:700;white-space:nowrap}
+.bulk-tag[data-s="matched"],.bulk-tag[data-s="done"]{color:#2f9e5b}
+.bulk-tag[data-s="problem"],.bulk-tag[data-s="failed"]{color:var(--red)}
+.bulk-tag[data-s="unmatched"],.bulk-tag[data-s="duplicate"]{color:#c98a12}
+.bulk-controls{display:flex;flex-wrap:wrap;gap:6px;min-width:200px}
+.bulk-pick{width:min(92vw,520px);max-height:80vh;margin:auto;padding:20px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel);color:var(--text)}
+.bulk-pick::backdrop{background:#000000cc}
+.bulk-pick h3{margin-bottom:12px;word-break:break-all}
+.bulk-pick ul{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.bulk-pick li button{width:100%;text-align:left;padding:.6rem .8rem;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;cursor:pointer}
+.bulk-pick li button:hover{border-color:var(--red)}
 
 /* chatbot (chat.js) */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

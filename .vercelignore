@@ -1,5 +1,7 @@
 supabase.sql
 supabase-lockdown.sql
+supabase-bulk-images.sql
+tests/
 README.md
 SECURITY_AUDIT_REPORT.md
 skills-lock.json

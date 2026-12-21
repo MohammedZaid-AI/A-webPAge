@@ -1,6 +1,7 @@
 /* Minimal .xlsx reader: returns the first sheet as an array of rows (arrays of cell text).
    An .xlsx file is a zip of XML files; the browser's DecompressionStream inflates them, so no library is needed. */
-async function readXlsx(file){
+async function readXlsx(file, { noFormulas = false } = {}){
+  const MAX_XML = 20 * 1024 * 1024;   // a tiny zip can unpack to gigabytes
   const buf = new Uint8Array(await file.arrayBuffer()), view = new DataView(buf.buffer);
   const bad = () => new Error("That file is not an Excel .xlsx workbook.");
 
@@ -20,7 +21,16 @@ async function readXlsx(file){
     const e = entries[name]; if (!e) return null;
     const start = e.at + 30 + view.getUint16(e.at + 26, true) + view.getUint16(e.at + 28, true);
     let data = buf.subarray(start, start + e.size);
-    if (e.method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    if (e.method === 8){
+      const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), parts = [];
+      for (let total = 0;;){
+        const { done, value } = await reader.read();
+        if (done) break;
+        if ((total += value.length) > MAX_XML){ reader.cancel(); throw new Error("That Excel file is too large."); }
+        parts.push(value);
+      }
+      data = new Uint8Array(await new Blob(parts).arrayBuffer());
+    }
     else if (e.method !== 0) throw bad();
     return new DOMParser().parseFromString(utf8.decode(data), "application/xml");
   }
@@ -43,6 +53,7 @@ async function readXlsx(file){
     tags(row, "c").forEach((c, i) => {
       const type = c.getAttribute("t"), v = tags(c, "v")[0]?.textContent ?? "";
       const ref = c.getAttribute("r");
+      if (noFormulas && tags(c, "f").length) throw new Error(`Cell ${ref || ""} holds a formula. Replace formulas with plain values and try again.`);
       out[ref ? colIndex(ref) : i] = type === "s" ? shared[+v] ?? "" : type === "inlineStr" ? tags(c, "t").map(t => t.textContent).join("") : v;
     });
     return Array.from(out, x => x ?? "");
